@@ -97,7 +97,7 @@ export async function connectSocket(url: string, token: string): Promise<Socket>
       clearTimeout(timer);
       resolve();
     });
-    socket.once("connect_error", (error) => {
+    socket.once("connect_error", (error: Error) => {
       clearTimeout(timer);
       reject(error);
     });
