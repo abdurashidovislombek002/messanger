@@ -1,0 +1,36 @@
+﻿---
+const steps = [
+  {
+    n: "01",
+    title: "Create your space",
+    desc: "Open Messenger and start a conversation in seconds."
+  },
+  {
+    n: "02",
+    title: "Share your way",
+    desc: "Send text, drop a voice note, or record a round video."
+  },
+  { n: "03", title: "Go live", desc: "Switch to a video call when the moment needs it." }
+];
+---
+
+<section id="how-it-works" class="section-pad">
+  <div class="container-shell">
+    <div class="reveal max-w-2xl">
+      <p class="eyebrow">How it works</p>
+      <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Three simple steps</h2>
+      <p class="muted mt-4">From first message to live call, Messenger keeps the flow natural.</p>
+    </div>
+    <div class="mt-10 grid gap-4 md:grid-cols-3">
+      {
+        steps.map((s) => (
+          <article class="glass reveal rounded-[1.5rem] p-6">
+            <p class="text-sm font-bold text-[rgb(var(--accent))]">{s.n}</p>
+            <h3 class="mt-3 text-xl font-semibold">{s.title}</h3>
+            <p class="muted mt-2">{s.desc}</p>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

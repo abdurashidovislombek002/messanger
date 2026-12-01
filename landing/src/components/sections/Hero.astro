@@ -1,0 +1,54 @@
+﻿---
+import DeviceMockup from "../DeviceMockup.astro";
+interface Props {
+  appUrl: string;
+}
+const { appUrl } = Astro.props;
+---
+
+<section id="hero" class="relative overflow-hidden pt-16 pb-20 sm:pt-24">
+  <div class="absolute inset-0 -z-10" aria-hidden="true">
+    <div
+      class="absolute top-[-10%] left-[-10%] h-[28rem] w-[28rem] rounded-full bg-violet-500/20 blur-3xl"
+    >
+    </div>
+    <div
+      class="absolute top-[10%] right-[-5%] h-[24rem] w-[24rem] rounded-full bg-cyan-400/20 blur-3xl"
+    >
+    </div>
+    <div
+      class="absolute bottom-0 left-[30%] h-[18rem] w-[18rem] rounded-full bg-fuchsia-400/10 blur-3xl"
+    >
+    </div>
+  </div>
+  <div class="container-shell grid items-center gap-12 lg:grid-cols-2">
+    <div class="reveal">
+      <p class="eyebrow">Modern messaging, built for momentum</p>
+      <h1 class="mt-4 max-w-xl text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+        Conversations that feel <span
+          class="bg-gradient-to-r from-violet-500 to-cyan-400 bg-clip-text text-transparent"
+          >instant and alive</span
+        >.
+      </h1>
+      <p class="muted mt-5 max-w-xl text-base sm:text-lg">
+        Messenger brings text, expressive voice notes, round video moments, and crisp video calls
+        together in one private, fast experience.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a class="btn btn-primary" href={appUrl}>Start messaging</a>
+        <a class="btn btn-secondary" href="#features">Explore features</a>
+      </div>
+      <div class="muted mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <span class="inline-flex items-center gap-2"
+          ><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Real-time delivery</span
+        >
+        <span class="inline-flex items-center gap-2"
+          ><span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>Private by design</span
+        >
+      </div>
+    </div>
+    <div class="reveal">
+      <DeviceMockup />
+    </div>
+  </div>
+</section>

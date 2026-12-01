@@ -1,0 +1,37 @@
+﻿---
+interface Props {
+  appUrl: string;
+}
+const { appUrl } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer class="border-t border-[rgba(var(--border),0.2)] py-10">
+  <div class="container-shell flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+    <div>
+      <div class="flex items-center gap-2 font-semibold">
+        <span
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-cyan-400 text-white"
+          aria-hidden="true"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+            ><path
+              d="M4 7.5A3.5 3.5 0 0 1 7.5 4h9A3.5 3.5 0 0 1 20 7.5v6a3.5 3.5 0 0 1-3.5 3.5H11l-4.5 3V17A3.5 3.5 0 0 1 4 13.5v-6Z"
+              stroke="currentColor"
+              stroke-width="1.8"></path></svg
+          >
+        </span>
+        <span>Messenger</span>
+      </div>
+      <p class="muted mt-2 text-sm">Fast, private conversations across every moment.</p>
+    </div>
+    <nav class="flex flex-wrap gap-x-5 gap-y-2 text-sm muted" aria-label="Footer">
+      <a href="#features" class="hover:text-[rgb(var(--text))]">Features</a>
+      <a href="#how-it-works" class="hover:text-[rgb(var(--text))]">How it works</a>
+      <a href="#security" class="hover:text-[rgb(var(--text))]">Security</a>
+      <a href="#faq" class="hover:text-[rgb(var(--text))]">FAQ</a>
+      <a href={appUrl} class="hover:text-[rgb(var(--text))]">Open app</a>
+    </nav>
+    <p class="muted text-sm">© {year} Messenger</p>
+  </div>
+</footer>

@@ -1,0 +1,8 @@
+﻿---
+interface Props {
+  appUrl: string;
+}
+const { appUrl } = Astro.props;
+---
+
+<a class="btn btn-primary" href={appUrl}>Open Messenger</a>

@@ -1,0 +1,90 @@
+﻿---
+import { ClientRouter } from "astro:transitions";
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = "Messenger — Fast, private conversations",
+  description = "A modern messenger for text, voice notes, round video, and crystal-clear video calls. Built with privacy and speed in mind."
+} = Astro.props;
+
+const site = Astro.site ?? new URL(import.meta.env.SITE_URL || "http://localhost:4321");
+const canonical = new URL(Astro.url.pathname, site);
+const ogImage = new URL("/favicon.svg", site).toString();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="robots" content="index,follow" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonical.toString()} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical.toString()} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <ClientRouter />
+    <script is:inline>
+      (() => {
+        const stored = localStorage.getItem("theme");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const theme =
+          stored === "light" || stored === "dark" ? stored : prefersDark ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <a
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-white focus:text-slate-900 focus:px-3 focus:py-2 focus:rounded"
+      href="#main">Skip to content</a
+    >
+    <slot />
+    <script is:inline>
+      (() => {
+        const apply = (theme) => {
+          document.documentElement.dataset.theme = theme;
+          localStorage.setItem("theme", theme);
+          const btn = document.getElementById("theme-toggle");
+          if (btn) {
+            btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+            btn.setAttribute(
+              "aria-label",
+              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            );
+          }
+        };
+        const init = () => {
+          const current = document.documentElement.dataset.theme || "light";
+          apply(current);
+          const btn = document.getElementById("theme-toggle");
+          if (btn && !btn.dataset.bound) {
+            btn.dataset.bound = "1";
+            btn.addEventListener("click", () => {
+              const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+              apply(next);
+            });
+          }
+        };
+        init();
+        document.addEventListener("astro:after-swap", init);
+      })();
+    </script>
+  </body>
+</html>

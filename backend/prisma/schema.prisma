@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MessageType {
+  TEXT
+  VOICE
+  VIDEO_NOTE
+  CALL
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+}
+
+enum MediaKind {
+  VOICE
+  VIDEO_NOTE
+}
+
+enum CallStatus {
+  RINGING
+  CONNECTED
+  COMPLETED
+  DECLINED
+  MISSED
+  OFFLINE
+  BUSY
+  TIMEOUT
+}
+
+model User {
+  id            String         @id @default(cuid())
+  username      String         @unique
+  email         String         @unique
+  passwordHash  String
+  displayName   String?
+  avatarUrl     String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  sentMessages  Message[]      @relation("MessageSender")
+  mediaFiles    MediaFile[]
+  refreshTokens RefreshToken[]
+  callsMade     CallLog[]      @relation("CallCaller")
+  callsReceived CallLog[]      @relation("CallCallee")
+  convAsUser1   Conversation[] @relation("ConversationUser1")
+  convAsUser2   Conversation[] @relation("ConversationUser2")
+
+  @@index([username])
+  @@index([email])
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  user1Id   String
+  user2Id   String
+  user1     User      @relation("ConversationUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2     User      @relation("ConversationUser2", fields: [user2Id], references: [id], onDelete: Cascade)
+  messages  Message[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([user1Id, user2Id])
+  @@index([user1Id])
+  @@index([user2Id])
+  @@index([updatedAt])
+}
+
+model Message {
+  id             String        @id @default(cuid())
+  conversationId String
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User          @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  type           MessageType
+  status         MessageStatus @default(SENT)
+  text           String?
+  mediaFileId    String?
+  mediaFile      MediaFile?    @relation(fields: [mediaFileId], references: [id], onDelete: SetNull)
+  clientId       String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([senderId, clientId])
+  @@index([conversationId, createdAt])
+  @@index([senderId, status])
+}
+
+model MediaFile {
+  id         String     @id @default(cuid())
+  url        String
+  duration   Int
+  mimeType   String
+  size       Int
+  waveform   Json?
+  storageKey String     @unique
+  kind       MediaKind
+  ownerId    String
+  owner      User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  messages   Message[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@index([ownerId])
+  @@index([kind])
+}
+
+model CallLog {
+  id        String     @id @default(cuid())
+  callerId  String
+  caller    User       @relation("CallCaller", fields: [callerId], references: [id], onDelete: Cascade)
+  calleeId  String
+  callee    User       @relation("CallCallee", fields: [calleeId], references: [id], onDelete: Cascade)
+  status    CallStatus
+  startedAt DateTime   @default(now())
+  endedAt   DateTime?
+  createdAt DateTime   @default(now())
+
+  @@index([callerId, startedAt])
+  @@index([calleeId, startedAt])
+  @@index([status])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}

@@ -1,0 +1,62 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+.pnp.cjs
+.yarn/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Build output and generated files
+dist/
+build/
+.astro/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+*.tgz
+
+# Uploaded media (keep the placeholder)
+backend/media/*
+!backend/media/.gitkeep
+uploads/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Test and browser artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.lighthouseci/
+.lhci/
+*.lcov
+
+# Local test databases and temp data
+.testdb/
+.test-media/
+.tmp/
+.temp/
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# TypeScript / Vite caches
+.vite/
+.eslintcache
+.prettiercache

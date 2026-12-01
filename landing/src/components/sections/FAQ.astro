@@ -1,0 +1,52 @@
+﻿---
+const faqs = [
+  {
+    q: "Is Messenger independent from the main app codebase?",
+    a: "Yes. This landing page is a standalone Astro project and shares no code with frontend or backend."
+  },
+  {
+    q: "What communication types are supported?",
+    a: "Messenger supports text, voice messages, round video notes, and video calls as core experiences."
+  },
+  {
+    q: "How are calls connected securely?",
+    a: "Calls use WebRTC for real-time media, with TURN support for challenging networks and JWT-based authentication for access control."
+  },
+  {
+    q: "Can I use this landing page with my local app?",
+    a: "Yes. Set PUBLIC_APP_URL in .env and all CTA links will point to your app URL."
+  }
+];
+---
+
+<section id="faq" class="section-pad">
+  <div class="container-shell max-w-3xl">
+    <div class="reveal text-center">
+      <p class="eyebrow">FAQ</p>
+      <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Questions, answered</h2>
+    </div>
+    <div class="mt-10 space-y-3">
+      {
+        faqs.map((item) => (
+          <details class="glass reveal rounded-2xl p-5 group">
+            <summary class="cursor-pointer list-none font-semibold flex items-center justify-between gap-4">
+              <span>{item.q}</span>
+              <span
+                class="text-[rgb(var(--accent))] transition-transform duration-200 group-open:rotate-45"
+                aria-hidden="true"
+              >
+                +
+              </span>
+            </summary>
+            <p class="muted mt-3 pr-8">{item.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>
+<style>
+  summary::-webkit-details-marker {
+    display: none;
+  }
+</style>

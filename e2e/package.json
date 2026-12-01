@@ -1,0 +1,13 @@
+{
+  "name": "messenger-e2e",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "test": "node run-e2e.mjs",
+    "test:only": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

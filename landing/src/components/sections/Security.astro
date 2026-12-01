@@ -1,0 +1,69 @@
+﻿---
+const points = [
+  {
+    title: "JWT authentication",
+    desc: "Session access is protected by signed JSON Web Tokens for secure identity checks."
+  },
+  {
+    title: "Signed media URLs",
+    desc: "Media access uses signed URLs so files are shared only with intended recipients."
+  },
+  {
+    title: "WebRTC calls",
+    desc: "Video and voice calls use WebRTC for direct, real-time communication."
+  },
+  {
+    title: "TURN reliability",
+    desc: "TURN infrastructure helps calls connect reliably across restrictive networks."
+  }
+];
+---
+
+<section id="security" class="section-pad">
+  <div class="container-shell grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:items-start">
+    <div class="reveal">
+      <p class="eyebrow">Security & privacy</p>
+      <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+        Built with trust at the core
+      </h2>
+      <p class="muted mt-4 max-w-xl">
+        Messenger is designed to protect conversations and media while keeping calls fast and
+        dependable.
+      </p>
+      <div class="glass mt-6 rounded-2xl p-5">
+        <div class="flex items-center gap-3">
+          <div
+            class="grid h-10 w-10 place-items-center rounded-xl bg-[rgba(var(--accent),0.14)] text-[rgb(var(--accent))]"
+            aria-hidden="true"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+              ><path
+                d="M12 3l7 3v5c0 5-3 7.5-7 10-4-2.5-7-5-7-10V6l7-3Z"
+                stroke="currentColor"
+                stroke-width="1.8"></path><path
+                d="m9 12 2 2 4-4"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"></path></svg
+            >
+          </div>
+          <div>
+            <p class="font-semibold">Privacy-first defaults</p>
+            <p class="muted text-sm">Security controls are built into the communication stack.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {
+        points.map((p) => (
+          <article class="glass reveal rounded-[1.25rem] p-5">
+            <h3 class="font-semibold">{p.title}</h3>
+            <p class="muted mt-2 text-sm">{p.desc}</p>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
