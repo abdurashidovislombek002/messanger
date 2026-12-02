@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getMessages,
+  sendAttachmentMessage,
   sendTextMessage,
   sendVideoNote,
   sendVoiceNote,
@@ -47,6 +48,12 @@ export function applyMessageStatus(
 }
 
 export type MediaSendInput = Omit<MediaUpload, "conversationId">;
+
+export type AttachmentSendInput = {
+  mediaIds: string[];
+  caption?: string;
+  clientId: string;
+};
 
 export function useMessages(conversationId: string | null) {
   const client = useQueryClient();
@@ -113,6 +120,17 @@ export function useMessages(conversationId: string | null) {
     }
   });
 
+  const attachmentMutation = useMutation({
+    mutationFn: (
+      input: AttachmentSendInput & {
+        conversationId: string;
+      }
+    ) => sendAttachmentMessage(input),
+    onSuccess: (message) => {
+      applyIncomingMessage(client, message);
+    }
+  });
+
   const sendText = useCallback(
     (text: string) => {
       if (!conversationId || !text.trim()) return;
@@ -141,6 +159,20 @@ export function useMessages(conversationId: string | null) {
     [conversationId, mediaMutation]
   );
 
+  const sendAttachments = useCallback(
+    async (input: AttachmentSendInput): Promise<boolean> => {
+      if (!conversationId) return false;
+      try {
+        await attachmentMutation.mutateAsync({ ...input, conversationId });
+        return true;
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Could not send attachments");
+        return false;
+      }
+    },
+    [attachmentMutation, conversationId, showToast]
+  );
+
   return {
     messages,
     isLoading: messagesQuery.isLoading,
@@ -151,6 +183,7 @@ export function useMessages(conversationId: string | null) {
     sendText,
     sendVoice,
     sendVideo,
-    isSending: textMutation.isPending || mediaMutation.isPending
+    sendAttachments,
+    isSending: textMutation.isPending || mediaMutation.isPending || attachmentMutation.isPending
   };
 }

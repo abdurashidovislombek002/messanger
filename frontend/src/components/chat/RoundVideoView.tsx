@@ -13,9 +13,11 @@ export interface RoundVideoViewProps {
 const RADIUS = 46;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
+let activeVideo: HTMLVideoElement | null = null;
+
 export function RoundVideoView({ mediaId, url, duration, own = false }: RoundVideoViewProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const { src: source, refresh } = useMediaSource(mediaId, url);
+  const { src: source, onError, retry, failed } = useMediaSource(mediaId, url);
   const [active, setActive] = useState(false);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(true);
@@ -61,9 +63,21 @@ export function RoundVideoView({ mediaId, url, duration, own = false }: RoundVid
     }
   }, [active, muted, paused]);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    return () => {
+      if (video && activeVideo === video) {
+        video.pause();
+        activeVideo = null;
+      }
+    };
+  }, []);
+
   const activate = () => {
     const video = videoRef.current;
     if (!video) return;
+    if (activeVideo && activeVideo !== video) activeVideo.pause();
+    activeVideo = video;
     if (!active) {
       setActive(true);
       setMuted(false);
@@ -88,6 +102,24 @@ export function RoundVideoView({ mediaId, url, duration, own = false }: RoundVid
   const progress = total > 0 ? Math.min(1, current / total) : 0;
   const size = 168;
 
+  if (failed) {
+    return (
+      <div
+        className="flex flex-col items-center justify-center gap-2 rounded-full bg-black/80 p-4 text-center text-xs text-white ring-1 ring-black/10 dark:ring-white/10"
+        style={{ width: size, height: size }}
+      >
+        <span>Video note could not load</span>
+        <button
+          type="button"
+          onClick={retry}
+          className="rounded-full bg-white/20 px-2.5 py-1 font-semibold transition hover:bg-white/30"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className={cn("relative", own ? "text-white" : "text-slate-900 dark:text-white")}>
       <button
@@ -106,7 +138,7 @@ export function RoundVideoView({ mediaId, url, duration, own = false }: RoundVid
           loop
           autoPlay
           preload="metadata"
-          onError={refresh}
+          onError={onError}
         />
         <svg
           className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"

@@ -43,6 +43,7 @@ describe("MessageBubble", () => {
           media: {
             id: "media-1",
             url: "/api/media/media-1",
+            kind: "VOICE",
             duration: 4,
             mimeType: "audio/webm",
             size: 1024,
@@ -53,5 +54,62 @@ describe("MessageBubble", () => {
       />
     );
     expect(screen.getByRole("button", { name: "Play voice message" })).toBeTruthy();
+  });
+
+  it("renders image attachments with a thumbnail and caption", () => {
+    render(
+      <MessageBubble
+        message={message({
+          type: "IMAGE",
+          text: "Holiday photo",
+          attachments: [
+            {
+              id: "image-1",
+              url: "/api/media/image-1",
+              kind: "IMAGE",
+              duration: 0,
+              mimeType: "image/jpeg",
+              size: 2048,
+              waveform: null,
+              originalFilename: "beach.jpg",
+              width: 800,
+              height: 600,
+              thumbnailUrl: "/api/media/image-1/thumbnail"
+            }
+          ]
+        })}
+        own={false}
+      />
+    );
+    expect(screen.getByRole("button", { name: "Open beach.jpg" })).toBeTruthy();
+    expect(screen.getByAltText("beach.jpg")).toBeTruthy();
+    expect(screen.getByText("Holiday photo")).toBeTruthy();
+  });
+
+  it("renders generic file attachments as download links", () => {
+    render(
+      <MessageBubble
+        message={message({
+          type: "FILE",
+          text: undefined,
+          attachments: [
+            {
+              id: "file-1",
+              url: "/api/media/file-1",
+              kind: "FILE",
+              duration: 0,
+              mimeType: "application/pdf",
+              size: 4096,
+              waveform: null,
+              originalFilename: "contract.pdf"
+            }
+          ]
+        })}
+        own
+      />
+    );
+    const link = screen.getByRole("link", { name: /contract.pdf/ });
+    expect(link.getAttribute("href")).toContain("/api/media/file-1");
+    expect(screen.getByText("4 KB")).toBeTruthy();
   });
 });

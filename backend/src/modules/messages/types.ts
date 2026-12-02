@@ -1,5 +1,5 @@
-import type { MediaFile, Message, Prisma, User, CallLog } from "@prisma/client";
-import { signedMediaUrl } from "../media/signed-url.js";
+import type { CallLog, MediaFile, Message, MessageAttachment, Prisma, User } from "@prisma/client";
+import { signedMediaUrl, signedThumbnailUrl } from "../media/signed-url.js";
 
 export type UserDto = {
   id: string;
@@ -8,6 +8,20 @@ export type UserDto = {
   avatarUrl?: string;
   createdAt: string;
   isOnline?: boolean;
+};
+
+export type MessageMediaDto = {
+  id: string;
+  url: string;
+  kind: MediaFile["kind"];
+  duration: number;
+  mimeType: string;
+  size: number;
+  waveform: number[] | null;
+  originalFilename?: string;
+  width?: number;
+  height?: number;
+  thumbnailUrl?: string;
 };
 
 export type MessageDto = {
@@ -20,14 +34,8 @@ export type MessageDto = {
   status: Message["status"];
   createdAt: string;
   updatedAt: string;
-  media?: {
-    id: string;
-    url: string;
-    duration: number;
-    mimeType: string;
-    size: number;
-    waveform: number[] | null;
-  };
+  media?: MessageMediaDto;
+  attachments?: MessageMediaDto[];
 };
 
 export type ConversationDto = {
@@ -70,7 +78,26 @@ function waveformFromJson(value: Prisma.JsonValue | null): number[] | null {
   return values.length > 0 ? values : null;
 }
 
-type MessageLike = Message & { mediaFile?: MediaFile | null };
+export function toMediaDto(media: MediaFile): MessageMediaDto {
+  return {
+    id: media.id,
+    url: signedMediaUrl(media.id).url,
+    kind: media.kind,
+    duration: media.duration ?? 0,
+    mimeType: media.mimeType,
+    size: media.size,
+    waveform: waveformFromJson(media.waveform),
+    originalFilename: media.originalFilename ?? undefined,
+    width: media.width ?? undefined,
+    height: media.height ?? undefined,
+    thumbnailUrl: media.thumbnailKey ? signedThumbnailUrl(media.id).url : undefined
+  };
+}
+
+type MessageLike = Message & {
+  mediaFile?: MediaFile | null;
+  attachments?: Array<MessageAttachment & { mediaFile: MediaFile }>;
+};
 
 export function toMessageDto(message: MessageLike): MessageDto {
   const media = message.mediaFile;
@@ -84,16 +111,8 @@ export function toMessageDto(message: MessageLike): MessageDto {
     status: message.status,
     createdAt: message.createdAt.toISOString(),
     updatedAt: message.updatedAt.toISOString(),
-    media: media
-      ? {
-          id: media.id,
-          url: signedMediaUrl(media.id).url,
-          duration: media.duration,
-          mimeType: media.mimeType,
-          size: media.size,
-          waveform: waveformFromJson(media.waveform)
-        }
-      : undefined
+    media: media ? toMediaDto(media) : undefined,
+    attachments: message.attachments?.map((attachment) => toMediaDto(attachment.mediaFile))
   };
 }
 

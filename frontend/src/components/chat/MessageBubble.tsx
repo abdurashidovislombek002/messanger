@@ -1,6 +1,7 @@
 import { Check, CheckCheck, Clock3, Phone } from "lucide-react";
 import { cn, formatMessageTime } from "../../lib/utils";
 import type { MessageDto } from "../../types/api";
+import { AttachmentList } from "./AttachmentList";
 import { RoundVideoView } from "./RoundVideoView";
 import { VoicePlayer } from "./VoicePlayer";
 
@@ -24,7 +25,10 @@ function StatusIcon({ message }: { message: MessageDto }) {
 
 export function MessageBubble({ message, own }: MessageBubbleProps) {
   const isMedia = message.type === "VOICE" || message.type === "VIDEO_NOTE";
+  const isAttachment =
+    message.type === "IMAGE" || message.type === "VIDEO" || message.type === "FILE";
   const hasMedia = Boolean(message.media);
+  const attachments = message.attachments ?? [];
 
   if (message.type === "CALL") {
     return (
@@ -45,7 +49,7 @@ export function MessageBubble({ message, own }: MessageBubbleProps) {
       <div
         className={cn(
           "group max-w-[82%] animate-fade-in rounded-2xl px-3 py-2 shadow-bubble sm:max-w-[70%]",
-          isMedia && "p-2",
+          (isMedia || isAttachment) && "p-2",
           own
             ? "rounded-br-md bg-brand-500 text-white"
             : "rounded-bl-md bg-white text-slate-900 ring-1 ring-slate-200/70 dark:bg-[#1c2734] dark:text-slate-100 dark:ring-white/5"
@@ -75,6 +79,20 @@ export function MessageBubble({ message, own }: MessageBubbleProps) {
         ) : null}
 
         {isMedia && !hasMedia ? <p className="px-1 text-sm opacity-80">Media unavailable</p> : null}
+
+        {isAttachment && attachments.length > 0 ? (
+          <AttachmentList attachments={attachments} own={own} />
+        ) : null}
+
+        {isAttachment && attachments.length === 0 ? (
+          <p className="px-1 text-sm opacity-80">Attachment unavailable</p>
+        ) : null}
+
+        {isAttachment && message.text ? (
+          <p className="whitespace-pre-wrap break-words px-1 pb-0.5 pt-1.5 text-sm leading-relaxed">
+            {message.text}
+          </p>
+        ) : null}
 
         <div
           className={cn(

@@ -1,4 +1,3 @@
-
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma.js";
 import { HttpError } from "../../utils/http-error.js";
@@ -29,10 +28,7 @@ type LoginInput = {
   password: string;
 };
 
-async function issueTokenPair(
-  userId: string,
-  username: string
-): Promise<TokenPair> {
+async function issueTokenPair(userId: string, username: string): Promise<TokenPair> {
   const accessToken = signAccessToken({ id: userId, username });
   const refreshToken = signRefreshToken(userId);
 
@@ -47,9 +43,7 @@ async function issueTokenPair(
   return { accessToken, refreshToken };
 }
 
-export async function registerUser(
-  input: RegisterInput
-): Promise<{ user: UserDto } & TokenPair> {
+export async function registerUser(input: RegisterInput): Promise<{ user: UserDto } & TokenPair> {
   const username = input.username.trim().toLowerCase();
   const email = input.email.trim().toLowerCase();
 
@@ -61,11 +55,7 @@ export async function registerUser(
   });
 
   if (existing) {
-    throw new HttpError(
-      409,
-      "Username or email is already in use",
-      "CONFLICT"
-    );
+    throw new HttpError(409, "Username or email is already in use", "CONFLICT");
   }
 
   const passwordHash = await hashPassword(input.password);
@@ -85,54 +75,31 @@ export async function registerUser(
       ...(await issueTokenPair(user.id, user.username))
     };
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      throw new HttpError(
-        409,
-        "Username or email is already in use",
-        "CONFLICT"
-      );
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new HttpError(409, "Username or email is already in use", "CONFLICT");
     }
 
     throw error;
   }
 }
 
-export async function loginUser(
-  input: LoginInput
-): Promise<{ user: UserDto } & TokenPair> {
+export async function loginUser(input: LoginInput): Promise<{ user: UserDto } & TokenPair> {
   const emailOrUsername = input.emailOrUsername.trim().toLowerCase();
 
   const user = await prisma.user.findFirst({
     where: {
-      OR: [
-        { email: emailOrUsername },
-        { username: emailOrUsername }
-      ]
+      OR: [{ email: emailOrUsername }, { username: emailOrUsername }]
     }
   });
 
   if (!user) {
-    throw new HttpError(
-      401,
-      "Invalid credentials",
-      "INVALID_CREDENTIALS"
-    );
+    throw new HttpError(401, "Invalid credentials", "INVALID_CREDENTIALS");
   }
 
-  const passwordValid = await verifyPassword(
-    user.passwordHash,
-    input.password
-  );
+  const passwordValid = await verifyPassword(user.passwordHash, input.password);
 
   if (!passwordValid) {
-    throw new HttpError(
-      401,
-      "Invalid credentials",
-      "INVALID_CREDENTIALS"
-    );
+    throw new HttpError(401, "Invalid credentials", "INVALID_CREDENTIALS");
   }
 
   return {
@@ -141,17 +108,11 @@ export async function loginUser(
   };
 }
 
-export async function refreshSession(
-  refreshToken: string
-): Promise<TokenPair> {
+export async function refreshSession(refreshToken: string): Promise<TokenPair> {
   const payload = verifyRefreshToken(refreshToken);
 
   if (!payload) {
-    throw new HttpError(
-      401,
-      "Invalid refresh token",
-      "INVALID_REFRESH_TOKEN"
-    );
+    throw new HttpError(401, "Invalid refresh token", "INVALID_REFRESH_TOKEN");
   }
 
   const tokenHash = hashToken(refreshToken);
@@ -161,16 +122,8 @@ export async function refreshSession(
     where: { tokenHash }
   });
 
-  if (
-    !stored ||
-    stored.userId !== payload.sub ||
-    stored.expiresAt <= now
-  ) {
-    throw new HttpError(
-      401,
-      "Invalid refresh token",
-      "INVALID_REFRESH_TOKEN"
-    );
+  if (!stored || stored.userId !== payload.sub || stored.expiresAt <= now) {
+    throw new HttpError(401, "Invalid refresh token", "INVALID_REFRESH_TOKEN");
   }
 
   if (stored.revokedAt) {
@@ -182,11 +135,7 @@ export async function refreshSession(
       data: { revokedAt: now }
     });
 
-    throw new HttpError(
-      401,
-      "Refresh token was already rotated",
-      "INVALID_REFRESH_TOKEN"
-    );
+    throw new HttpError(401, "Refresh token was already rotated", "INVALID_REFRESH_TOKEN");
   }
 
   return prisma.$transaction(async (tx) => {
@@ -195,11 +144,7 @@ export async function refreshSession(
     });
 
     if (!current || current.revokedAt) {
-      throw new HttpError(
-        401,
-        "Invalid refresh token",
-        "INVALID_REFRESH_TOKEN"
-      );
+      throw new HttpError(401, "Invalid refresh token", "INVALID_REFRESH_TOKEN");
     }
 
     const user = await tx.user.findUnique({
@@ -207,11 +152,7 @@ export async function refreshSession(
     });
 
     if (!user) {
-      throw new HttpError(
-        401,
-        "Invalid refresh token",
-        "INVALID_REFRESH_TOKEN"
-      );
+      throw new HttpError(401, "Invalid refresh token", "INVALID_REFRESH_TOKEN");
     }
 
     await tx.refreshToken.update({
@@ -230,9 +171,7 @@ export async function refreshSession(
       data: {
         userId: user.id,
         tokenHash: hashToken(newRefreshToken),
-        expiresAt: new Date(
-          now.getTime() + REFRESH_TOKEN_TTL_MS
-        )
+        expiresAt: new Date(now.getTime() + REFRESH_TOKEN_TTL_MS)
       }
     });
 
@@ -243,9 +182,7 @@ export async function refreshSession(
   });
 }
 
-export async function logoutSession(
-  refreshToken: string
-): Promise<boolean> {
+export async function logoutSession(refreshToken: string): Promise<boolean> {
   await prisma.refreshToken.updateMany({
     where: {
       tokenHash: hashToken(refreshToken)

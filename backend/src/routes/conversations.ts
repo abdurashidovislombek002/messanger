@@ -1,9 +1,9 @@
-import type { MediaFile, Message, User } from "@prisma/client";
+﻿import type { MediaFile, Message, MessageAttachment, User } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { callManager } from "../modules/calls/manager.js";
 import { emitMessageStatus } from "../modules/calls/signaling.js";
 import { toMessageDto, toUserDto, type ConversationDto } from "../modules/messages/types.js";
-import { assertConversationParticipant } from "../modules/messages/service.js";
+import { assertConversationParticipant, messageInclude } from "../modules/messages/service.js";
 import { userSelect } from "../modules/users/service.js";
 import { listMessagesQuerySchema, messageIdParamSchema } from "../schemas/messages.js";
 import { usernameBodySchema } from "../schemas/users.js";
@@ -17,11 +17,15 @@ const conversationInclude = {
   messages: {
     take: 1,
     orderBy: { createdAt: "desc" as const },
-    include: { mediaFile: true }
+    include: messageInclude
   }
 } as const;
 
 type UserRow = Pick<User, "id" | "username" | "displayName" | "avatarUrl" | "createdAt">;
+type MessageRow = Message & {
+  mediaFile: MediaFile | null;
+  attachments: Array<MessageAttachment & { mediaFile: MediaFile }>;
+};
 type ConversationRow = {
   id: string;
   user1Id: string;
@@ -30,7 +34,7 @@ type ConversationRow = {
   updatedAt: Date;
   user1: UserRow;
   user2: UserRow;
-  messages: Array<Message & { mediaFile: MediaFile | null }>;
+  messages: MessageRow[];
 };
 
 function toConversationDto(
@@ -116,7 +120,7 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       take: limit + 1,
-      include: { mediaFile: true }
+      include: messageInclude
     });
     const items = rows.slice(0, limit).map(toMessageDto);
     return { items, nextCursor: rows.length > limit ? (items.at(-1)?.id ?? null) : null };

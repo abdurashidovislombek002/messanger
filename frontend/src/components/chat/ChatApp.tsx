@@ -24,7 +24,11 @@ const DEFAULTS = {
   maxVoiceSeconds: 300,
   maxVideoNoteSeconds: 60,
   maxVoiceBytes: 15_000_000,
-  maxVideoNoteBytes: 50_000_000
+  maxVideoNoteBytes: 50_000_000,
+  maxImageBytes: 10_000_000,
+  maxVideoBytes: 100_000_000,
+  maxFileBytes: 25_000_000,
+  maxAttachments: 10
 };
 
 export function ChatApp() {
@@ -55,7 +59,11 @@ export function ChatApp() {
     maxVoiceSeconds: config?.maxVoiceSeconds ?? DEFAULTS.maxVoiceSeconds,
     maxVideoNoteSeconds: config?.maxVideoNoteSeconds ?? DEFAULTS.maxVideoNoteSeconds,
     maxVoiceBytes: config?.maxVoiceBytes ?? DEFAULTS.maxVoiceBytes,
-    maxVideoNoteBytes: config?.maxVideoNoteBytes ?? DEFAULTS.maxVideoNoteBytes
+    maxVideoNoteBytes: config?.maxVideoNoteBytes ?? DEFAULTS.maxVideoNoteBytes,
+    maxImageBytes: config?.maxImageBytes ?? DEFAULTS.maxImageBytes,
+    maxVideoBytes: config?.maxVideoBytes ?? DEFAULTS.maxVideoBytes,
+    maxFileBytes: config?.maxFileBytes ?? DEFAULTS.maxFileBytes,
+    maxAttachments: config?.maxAttachments ?? DEFAULTS.maxAttachments
   };
 
   useEffect(() => {
@@ -121,10 +129,15 @@ export function ChatApp() {
               onSendText={messages.sendText}
               onSendVoice={messages.sendVoice}
               onSendVideo={messages.sendVideo}
+              onSendAttachments={messages.sendAttachments}
               maxVoiceSeconds={limits.maxVoiceSeconds}
               maxVideoNoteSeconds={limits.maxVideoNoteSeconds}
               maxVoiceBytes={limits.maxVoiceBytes}
               maxVideoNoteBytes={limits.maxVideoNoteBytes}
+              maxImageBytes={limits.maxImageBytes}
+              maxVideoBytes={limits.maxVideoBytes}
+              maxFileBytes={limits.maxFileBytes}
+              maxAttachments={limits.maxAttachments}
             />
           </>
         ) : (

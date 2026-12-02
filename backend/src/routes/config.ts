@@ -18,6 +18,10 @@ export async function configRoutes(app: FastifyInstance): Promise<void> {
     maxVoiceSeconds: env.MAX_VOICE_SECONDS,
     maxVideoNoteSeconds: env.MAX_VIDEO_NOTE_SECONDS,
     maxVoiceBytes: env.MAX_VOICE_BYTES,
-    maxVideoNoteBytes: env.MAX_VIDEO_NOTE_BYTES
+    maxVideoNoteBytes: env.MAX_VIDEO_NOTE_BYTES,
+    maxImageBytes: env.MAX_IMAGE_BYTES,
+    maxVideoBytes: env.MAX_VIDEO_BYTES,
+    maxFileBytes: env.MAX_FILE_BYTES,
+    maxAttachments: env.MAX_ATTACHMENTS
   }));
 }

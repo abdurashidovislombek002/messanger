@@ -12,6 +12,9 @@ enum MessageType {
   VOICE
   VIDEO_NOTE
   CALL
+  IMAGE
+  VIDEO
+  FILE
 }
 
 enum MessageStatus {
@@ -23,6 +26,9 @@ enum MessageStatus {
 enum MediaKind {
   VOICE
   VIDEO_NOTE
+  IMAGE
+  VIDEO
+  FILE
 }
 
 enum CallStatus {
@@ -83,7 +89,8 @@ model Message {
   status         MessageStatus @default(SENT)
   text           String?
   mediaFileId    String?
-  mediaFile      MediaFile?    @relation(fields: [mediaFileId], references: [id], onDelete: SetNull)
+  mediaFile      MediaFile?    @relation("MessagePrimaryMedia", fields: [mediaFileId], references: [id], onDelete: SetNull)
+  attachments    MessageAttachment[]
   clientId       String?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
@@ -94,22 +101,41 @@ model Message {
 }
 
 model MediaFile {
-  id         String     @id @default(cuid())
-  url        String
-  duration   Int
-  mimeType   String
-  size       Int
-  waveform   Json?
-  storageKey String     @unique
-  kind       MediaKind
-  ownerId    String
-  owner      User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  messages   Message[]
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
+  id                 String              @id @default(cuid())
+  url                String
+  originalFilename   String?
+  duration           Int?
+  mimeType           String
+  size               Int
+  width              Int?
+  height             Int?
+  waveform           Json?
+  storageKey         String              @unique
+  thumbnailKey       String?
+  thumbnailMimeType  String?
+  kind               MediaKind
+  ownerId            String
+  owner              User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  messages           Message[]           @relation("MessagePrimaryMedia")
+  attachmentLinks    MessageAttachment[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 
   @@index([ownerId])
   @@index([kind])
+}
+
+model MessageAttachment {
+  id          String    @id @default(cuid())
+  messageId   String
+  message     Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  mediaFileId String
+  mediaFile   MediaFile @relation(fields: [mediaFileId], references: [id], onDelete: Cascade)
+  position    Int       @default(0)
+  createdAt   DateTime  @default(now())
+
+  @@unique([messageId, mediaFileId])
+  @@index([mediaFileId])
 }
 
 model CallLog {

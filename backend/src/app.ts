@@ -14,6 +14,7 @@ import { conversationRoutes } from "./routes/conversations.js";
 import { healthRoutes } from "./routes/health.js";
 import { mediaRoutes } from "./routes/media.js";
 import { messageRoutes } from "./routes/messages.js";
+import { uploadRoutes } from "./routes/uploads.js";
 import { userRoutes } from "./routes/users.js";
 import { setupSocketIO } from "./modules/calls/signaling.js";
 
@@ -21,7 +22,10 @@ export async function createApp() {
   const app = Fastify({ logger: env.NODE_ENV !== "test", trustProxy: true });
 
   await helmetPlugin(app);
-  await app.register(cors, { origin: corsOrigins() });
+  await app.register(cors, {
+    origin: corsOrigins(),
+    exposedHeaders: ["Content-Range", "Accept-Ranges", "Content-Length", "Content-Disposition"]
+  });
   await app.register(rateLimit, { global: true, max: 1000, timeWindow: "1 minute" });
   await errorPlugin(app);
   await authPlugin(app);
@@ -39,6 +43,7 @@ export async function createApp() {
   await app.register(userRoutes);
   await app.register(conversationRoutes);
   await app.register(messageRoutes);
+  await app.register(uploadRoutes);
   await app.register(mediaRoutes);
   await app.register(callRoutes);
 

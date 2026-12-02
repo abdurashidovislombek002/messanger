@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { env } from "../config/env.js";
 import { emitMessageNew } from "../modules/calls/signaling.js";
-import { storage } from "../modules/media/local-storage.js";
+import { discardUploadedMedia } from "../modules/media/media-files.js";
+import { storage } from "../modules/media/storage-instance.js";
 import {
   extensionForMime,
   maxBytesFor,
@@ -12,12 +13,17 @@ import {
   type UploadKind
 } from "../modules/media/validation.js";
 import {
+  createAttachmentMessage,
   createMediaMessage,
   createTextMessage,
   findExistingMessage
 } from "../modules/messages/service.js";
 import type { MessageDto } from "../modules/messages/types.js";
-import { textMessageSchema, uploadFieldsSchema } from "../schemas/messages.js";
+import {
+  attachmentMessageSchema,
+  textMessageSchema,
+  uploadFieldsSchema
+} from "../schemas/messages.js";
 import { HttpError } from "../utils/http-error.js";
 import { parseOrThrow } from "../utils/validate.js";
 
@@ -139,5 +145,44 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
   );
   app.post("/api/messages/video-note", { config: uploadConfig }, async (request) =>
     upload(request, "VIDEO_NOTE")
+  );
+
+  app.post(
+    "/api/messages/attachments",
+    {
+      config: { rateLimit: { max: env.NODE_ENV === "test" ? 5000 : 60, timeWindow: "1 minute" } }
+    },
+    async (request) => {
+      const body = parseOrThrow(attachmentMessageSchema, request.body);
+      if (body.mediaIds.length > env.MAX_ATTACHMENTS) {
+        throw new HttpError(
+          400,
+          `A message can have at most ${env.MAX_ATTACHMENTS} attachments`,
+          "VALIDATION_ERROR"
+        );
+      }
+      if (new Set(body.mediaIds).size !== body.mediaIds.length) {
+        throw new HttpError(400, "Duplicate attachment", "VALIDATION_ERROR");
+      }
+
+      const existing = await findExistingMessage(
+        request.user!.id,
+        body.conversationId,
+        body.clientId
+      );
+      if (existing) {
+        await discardUploadedMedia(body.mediaIds, request.user!.id);
+        return existing;
+      }
+
+      const message = await createAttachmentMessage({
+        conversationId: body.conversationId,
+        senderId: request.user!.id,
+        caption: body.caption,
+        clientId: body.clientId,
+        mediaIds: body.mediaIds
+      });
+      return emitMessageNew(app.io, body.conversationId, message);
+    }
   );
 }

@@ -22,6 +22,12 @@ const features = [
     title: "Text foundation",
     desc: "Fast, reliable messaging keeps every conversation organized and searchable.",
     icon: "text",
+    span: ""
+  },
+  {
+    title: "Photos, video & files",
+    desc: "Send photos, video clips, and documents with captions, thumbnails, and progress.",
+    icon: "media",
     span: "md:col-span-2"
   }
 ];
@@ -100,6 +106,23 @@ const features = [
                     stroke="currentColor"
                     stroke-width="1.8"
                     stroke-linecap="round"
+                  />
+                </svg>
+              )}
+              {f.icon === "media" && (
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M14 3v5h5M9 13l2 2 4-4"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
                   />
                 </svg>
               )}

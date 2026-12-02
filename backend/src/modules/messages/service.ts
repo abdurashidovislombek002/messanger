@@ -4,6 +4,14 @@ import { HttpError } from "../../utils/http-error.js";
 import { sanitizeText } from "../../utils/sanitize.js";
 import { toMessageDto, type MessageDto } from "./types.js";
 
+export const messageInclude = {
+  mediaFile: true,
+  attachments: {
+    orderBy: { position: "asc" as const },
+    include: { mediaFile: true }
+  }
+} as const;
+
 export async function assertConversationParticipant(
   userId: string,
   conversationId: string
@@ -26,7 +34,7 @@ export async function findExistingMessage(
 
   const message = await prisma.message.findUnique({
     where: { senderId_clientId: { senderId, clientId } },
-    include: { mediaFile: true }
+    include: messageInclude
   });
   if (!message) return null;
   if (message.conversationId !== conversationId) {
@@ -57,7 +65,7 @@ export async function createTextMessage(input: {
         text,
         clientId: input.clientId
       },
-      include: { mediaFile: true }
+      include: messageInclude
     }),
     prisma.conversation.update({
       where: { id: input.conversationId },
@@ -83,7 +91,7 @@ export async function createCallMessage(input: {
         status: "SENT",
         text
       },
-      include: { mediaFile: true }
+      include: messageInclude
     }),
     prisma.conversation.update({
       where: { id: input.conversationId },
@@ -137,7 +145,66 @@ export async function createMediaMessage(input: {
         clientId: input.clientId,
         mediaFileId: media.id
       },
-      include: { mediaFile: true }
+      include: messageInclude
+    });
+  });
+  return toMessageDto(message);
+}
+
+export async function createAttachmentMessage(input: {
+  conversationId: string;
+  senderId: string;
+  caption?: string;
+  clientId?: string;
+  mediaIds: string[];
+}): Promise<MessageDto> {
+  const existing = await findExistingMessage(input.senderId, input.conversationId, input.clientId);
+  if (existing) return existing;
+
+  const uniqueIds = [...new Set(input.mediaIds)];
+  const mediaFiles = await prisma.mediaFile.findMany({
+    where: { id: { in: uniqueIds }, ownerId: input.senderId },
+    include: {
+      _count: { select: { messages: true, attachmentLinks: true } }
+    }
+  });
+  if (mediaFiles.length !== uniqueIds.length) {
+    throw new HttpError(404, "Uploaded file not found", "NOT_FOUND");
+  }
+  if (mediaFiles.some((media) => media._count.messages > 0 || media._count.attachmentLinks > 0)) {
+    throw new HttpError(400, "Uploaded file was already attached", "VALIDATION_ERROR");
+  }
+
+  const allImages = mediaFiles.every((media) => media.kind === "IMAGE");
+  const allVideos = mediaFiles.every((media) => media.kind === "VIDEO");
+  const type = allImages ? "IMAGE" : allVideos ? "VIDEO" : "FILE";
+  const caption = input.caption ? sanitizeText(input.caption) : "";
+
+  const message = await prisma.$transaction(async (tx) => {
+    await tx.conversation.update({
+      where: { id: input.conversationId },
+      data: { updatedAt: new Date() }
+    });
+    const created = await tx.message.create({
+      data: {
+        conversationId: input.conversationId,
+        senderId: input.senderId,
+        type,
+        status: "SENT",
+        clientId: input.clientId,
+        text: caption || null
+      }
+    });
+    await tx.messageAttachment.createMany({
+      data: uniqueIds.map((mediaFileId, position) => ({
+        messageId: created.id,
+        mediaFileId,
+        position
+      }))
+    });
+    return tx.message.findUniqueOrThrow({
+      where: { id: created.id },
+      include: messageInclude
     });
   });
   return toMessageDto(message);

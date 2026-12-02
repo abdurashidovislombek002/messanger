@@ -18,7 +18,26 @@ export function messagePreview(message?: MessageDto | null): string {
   if (message.type === "VOICE") return "Voice message";
   if (message.type === "VIDEO_NOTE") return "Video note";
   if (message.type === "CALL") return message.text ?? "Video call";
+  if (message.type === "IMAGE") {
+    return message.text || (message.attachments?.length === 1 ? "Photo" : "Photos");
+  }
+  if (message.type === "VIDEO") {
+    return message.text || (message.attachments?.length === 1 ? "Video" : "Videos");
+  }
+  if (message.type === "FILE") {
+    const count = message.attachments?.length ?? 0;
+    return message.text || (count === 1 ? "File" : count > 1 ? `${count} files` : "File");
+  }
   return message.text ?? "";
+}
+
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const exponent = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  const value = bytes / 1024 ** exponent;
+  const rounded = value >= 10 || exponent === 0 ? Math.round(value) : Number(value.toFixed(1));
+  return `${rounded} ${units[exponent]}`;
 }
 
 export function extensionForMime(mimeType: string): string {

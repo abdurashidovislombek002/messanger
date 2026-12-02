@@ -13,6 +13,8 @@ declare module "lucide-react" {
   export const ChevronLeft: LucideIcon;
   export const Circle: LucideIcon;
   export const Clock3: LucideIcon;
+  export const Download: LucideIcon;
+  export const FileText: LucideIcon;
   export const Loader2: LucideIcon;
   export const LogOut: LucideIcon;
   export const Maximize2: LucideIcon;
@@ -23,12 +25,14 @@ declare module "lucide-react" {
   export const MicOff: LucideIcon;
   export const Minimize2: LucideIcon;
   export const Moon: LucideIcon;
+  export const Paperclip: LucideIcon;
   export const Pause: LucideIcon;
   export const Phone: LucideIcon;
   export const PhoneOff: LucideIcon;
   export const Play: LucideIcon;
   export const Plus: LucideIcon;
   export const RefreshCw: LucideIcon;
+  export const RotateCcw: LucideIcon;
   export const Search: LucideIcon;
   export const Send: LucideIcon;
   export const Smile: LucideIcon;

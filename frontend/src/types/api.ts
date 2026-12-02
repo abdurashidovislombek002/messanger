@@ -1,6 +1,7 @@
 export type Theme = "light" | "dark";
 export type MessageStatus = "SENT" | "DELIVERED" | "READ";
-export type MessageType = "TEXT" | "VOICE" | "VIDEO_NOTE" | "CALL";
+export type MessageType = "TEXT" | "VOICE" | "VIDEO_NOTE" | "CALL" | "IMAGE" | "VIDEO" | "FILE";
+export type MediaKind = "VOICE" | "VIDEO_NOTE" | "IMAGE" | "VIDEO" | "FILE";
 
 export interface UserDto {
   id: string;
@@ -14,10 +15,15 @@ export interface UserDto {
 export interface MessageMediaDto {
   id: string;
   url: string;
+  kind: MediaKind;
   duration: number;
   mimeType: string;
   size: number;
   waveform: number[] | null;
+  originalFilename?: string;
+  width?: number;
+  height?: number;
+  thumbnailUrl?: string;
 }
 
 export interface MessageDto {
@@ -31,6 +37,7 @@ export interface MessageDto {
   createdAt: string;
   updatedAt: string;
   media?: MessageMediaDto;
+  attachments?: MessageMediaDto[];
 }
 
 export interface ConversationDto {
@@ -57,6 +64,10 @@ export interface AppConfig {
   maxVideoNoteSeconds: number;
   maxVoiceBytes: number;
   maxVideoNoteBytes: number;
+  maxImageBytes: number;
+  maxVideoBytes: number;
+  maxFileBytes: number;
+  maxAttachments: number;
 }
 
 export interface TokenPair {

@@ -21,7 +21,7 @@ export async function createTestApp(): Promise<FastifyInstance> {
 
 export async function resetDatabase(): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "RefreshToken", "CallLog", "Message", "MediaFile", "Conversation", "User" CASCADE;'
+    'TRUNCATE TABLE "MessageAttachment", "RefreshToken", "CallLog", "Message", "MediaFile", "Conversation", "User" CASCADE;'
   );
 }
 
@@ -126,9 +126,23 @@ export function waitForEvent<T>(
   });
 }
 
+export type MultipartFile = {
+  field: string;
+  filename: string;
+  mimeType: string;
+  content: Buffer | string;
+};
+
 export function multipartBody(
   fields: Record<string, string>,
-  file: { field: string; filename: string; mimeType: string; content: Buffer | string }
+  file: MultipartFile
+): { payload: Buffer; headers: Record<string, string> } {
+  return multipartFilesBody(fields, [file]);
+}
+
+export function multipartFilesBody(
+  fields: Record<string, string>,
+  files: MultipartFile[]
 ): { payload: Buffer; headers: Record<string, string> } {
   const boundary = `----messenger-test-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const chunks: Buffer[] = [];
@@ -139,13 +153,16 @@ export function multipartBody(
       )
     );
   }
-  chunks.push(
-    Buffer.from(
-      `--${boundary}\r\nContent-Disposition: form-data; name="${file.field}"; filename="${file.filename}"\r\nContent-Type: ${file.mimeType}\r\n\r\n`
-    )
-  );
-  chunks.push(Buffer.isBuffer(file.content) ? file.content : Buffer.from(file.content));
-  chunks.push(Buffer.from(`\r\n--${boundary}--\r\n`));
+  for (const file of files) {
+    chunks.push(
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="${file.field}"; filename="${file.filename}"\r\nContent-Type: ${file.mimeType}\r\n\r\n`
+      )
+    );
+    chunks.push(Buffer.isBuffer(file.content) ? file.content : Buffer.from(file.content));
+    chunks.push(Buffer.from("\r\n"));
+  }
+  chunks.push(Buffer.from(`--${boundary}--\r\n`));
   return {
     payload: Buffer.concat(chunks),
     headers: { "content-type": `multipart/form-data; boundary=${boundary}` }

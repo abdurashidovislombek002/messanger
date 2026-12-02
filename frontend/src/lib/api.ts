@@ -5,6 +5,7 @@ import type {
   CallLogDto,
   ConversationDto,
   MessageDto,
+  MessageMediaDto,
   MessagePage,
   TokenPair,
   UserDto
@@ -225,6 +226,96 @@ export function sendVideoNote(input: MediaUpload): Promise<MessageDto> {
 
 export function getMediaUrl(mediaId: string): Promise<{ url: string; expiresAt: string }> {
   return request<{ url: string; expiresAt: string }>(`/api/media/${mediaId}/url`);
+}
+
+export interface AttachmentUploadInput {
+  conversationId: string;
+  file: Blob;
+  filename: string;
+  signal?: AbortSignal;
+  onProgress?: (percent: number) => void;
+}
+
+function parseTextBody(text: string): unknown {
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
+function uploadAttachmentOnce(
+  input: AttachmentUploadInput,
+  accessToken: string | null
+): Promise<MessageMediaDto> {
+  return new Promise((resolve, reject) => {
+    if (input.signal?.aborted) {
+      reject(new ApiError("Upload cancelled", 0, "ABORTED"));
+      return;
+    }
+    const xhr = new XMLHttpRequest();
+    const form = new FormData();
+    form.append("file", input.file, input.filename);
+    const onAbort = () => xhr.abort();
+    const cleanup = () => input.signal?.removeEventListener("abort", onAbort);
+
+    xhr.open(
+      "POST",
+      `${API_URL}/api/uploads?conversationId=${encodeURIComponent(input.conversationId)}`
+    );
+    if (accessToken) xhr.setRequestHeader("Authorization", `Bearer ${accessToken}`);
+    xhr.upload.onprogress = (event) => {
+      if (!event.lengthComputable || event.total === 0) return;
+      input.onProgress?.(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+    };
+    xhr.onload = () => {
+      cleanup();
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve(JSON.parse(xhr.responseText) as MessageMediaDto);
+        } catch {
+          reject(new ApiError("Invalid upload response", xhr.status, "INVALID_RESPONSE"));
+        }
+        return;
+      }
+      reject(errorFromBody(parseTextBody(xhr.responseText), xhr.status));
+    };
+    xhr.onerror = () => {
+      cleanup();
+      reject(new ApiError("Network error. Check your connection.", 0, "NETWORK"));
+    };
+    xhr.onabort = () => {
+      cleanup();
+      reject(new ApiError("Upload cancelled", 0, "ABORTED"));
+    };
+    input.signal?.addEventListener("abort", onAbort, { once: true });
+    xhr.send(form);
+  });
+}
+
+export async function uploadAttachment(input: AttachmentUploadInput): Promise<MessageMediaDto> {
+  try {
+    return await uploadAttachmentOnce(input, useAuthStore.getState().accessToken);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      await refreshTokens();
+      return uploadAttachmentOnce(input, useAuthStore.getState().accessToken);
+    }
+    throw error;
+  }
+}
+
+export function sendAttachmentMessage(input: {
+  conversationId: string;
+  mediaIds: string[];
+  caption?: string;
+  clientId?: string;
+}): Promise<MessageDto> {
+  return request<MessageDto>("/api/messages/attachments", {
+    method: "POST",
+    body: JSON.stringify(input)
+  });
 }
 
 export function getCallLogs(): Promise<CallLogDto[]> {

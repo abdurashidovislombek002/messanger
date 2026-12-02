@@ -25,3 +25,18 @@ export const uploadFieldsSchema = z
     clientId: z.string().trim().min(1).max(100).optional()
   })
   .strict();
+
+export const attachmentUploadQuerySchema = z
+  .object({
+    conversationId: z.string().cuid()
+  })
+  .strict();
+
+export const attachmentMessageSchema = z
+  .object({
+    conversationId: z.string().cuid(),
+    mediaIds: z.array(z.string().cuid()).min(1).max(10),
+    caption: z.string().trim().max(2000).optional(),
+    clientId: z.string().trim().min(1).max(100).optional()
+  })
+  .strict();

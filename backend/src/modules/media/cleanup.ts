@@ -1,5 +1,5 @@
 import { prisma } from "../../db/prisma.js";
-import { storage } from "./local-storage.js";
+import { deleteStoredMedia } from "./media-files.js";
 
 const ORPHAN_AGE_MS = 60 * 60 * 1000;
 const TOKEN_AGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -17,13 +17,14 @@ export async function runMaintenance(now = new Date()): Promise<MaintenanceResul
   const orphans = await prisma.mediaFile.findMany({
     where: {
       createdAt: { lt: orphanCutoff },
-      messages: { none: {} }
+      messages: { none: {} },
+      attachmentLinks: { none: {} }
     },
-    select: { id: true, storageKey: true }
+    select: { id: true, storageKey: true, thumbnailKey: true }
   });
 
   for (const orphan of orphans) {
-    await storage.delete(orphan.storageKey).catch(() => undefined);
+    await deleteStoredMedia(orphan);
     await prisma.mediaFile.delete({ where: { id: orphan.id } }).catch(() => undefined);
   }
 
